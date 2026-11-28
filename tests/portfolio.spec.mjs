@@ -1,24 +1,111 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-test('homepage communicates senior FinTech QA positioning and Germany path', async ({ page }) => {
-  const runtimeErrors = [];
-  page.on('pageerror', (error) => runtimeErrors.push(error.message));
-  await page.goto('/');
-  await expect(page).toHaveTitle(/Senior QA \/ Test Automation Engineer/);
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Senior QA');
-  await expect(page.getByText('FinTech · Credit · Payments')).toBeVisible();
-  await expect(page.getByText('Open to Senior QA opportunities in Germany and Europe')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'QA Engineer · QA Engineering Chapter Lead' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Download résumé' }).first()).toHaveAttribute('href', '/resume/Aref_Saran_QA_Engineer.pdf');
-  expect(runtimeErrors).toEqual([]);
-});
+import { resume } from '../src/config/resume.js';
 
-test('professional information architecture is routable and writing aliases preserve article URLs', async ({ page }) => {
-  for (const [path, heading] of [['/experience', 'Engineering impact across financial systems.'], ['/expertise', 'Quality engineering, organized by system risk.'], ['/about', 'I build evidence for difficult release decisions.'], ['/contact', 'Let’s discuss quality engineering for financial systems.']]) {
-    await page.goto(path);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
-  }
+const headline = 'Quality Engineering Lead | Test Architecture & Automation | Quality Strategy | Engineering Enablement';
+const digitalResumePages = [
+  ['/', headline],
+  ['/experience', 'Experience'],
+  ['/expertise', 'Expertise'],
+  ['/about', 'About Aref Saran'],
+  ['/projects', 'Quality engineering projects'],
+  ['/contact', 'Contact'],
+];
+
+for (const [layout, width] of [['desktop', 1440], ['mobile', 375]]) {
+  test(`LinkedIn résumé renders on ${layout}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const runtimeErrors = [];
+    page.on('pageerror', (error) => runtimeErrors.push(error.message));
+
+    for (const [path, heading] of digitalResumePages) {
+      const response = await page.goto(path);
+      expect(response.ok(), path).toBeTruthy();
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await expect(page.locator('main a[download]')).toHaveCount(0);
+      await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', await page.title());
+      await expect(page.locator('meta[name="twitter:title"]')).toHaveAttribute('content', await page.title());
+      const description = await page.locator('meta[name="description"]').getAttribute('content');
+      expect(description).toBeTruthy();
+      await expect(page.locator('meta[property="og:description"]')).toHaveAttribute('content', description);
+      await expect(page.locator('meta[name="twitter:description"]')).toHaveAttribute('content', description);
+      const imageUrl = new URL('/og-card-v2.png?v=20261128', page.url()).href;
+      await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', imageUrl);
+      await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute('content', imageUrl);
+
+      if (path === '/') {
+        await expect(page).toHaveTitle(`Aref Saran — ${headline}`);
+        await expect(page.getByRole('heading', { name: 'QA Engineering Chapter Lead', exact: true })).toBeVisible();
+        const person = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent())['@graph']
+          .find((entity) => entity['@type'] === 'Person');
+        expect(person.jobTitle).toBe('QA Engineering Chapter Lead');
+        expect(person.worksFor.name).toBe('Azkivam | ازکی‌وام');
+        expect(person.knowsAbout).toEqual(resume.coreAreas);
+        const preview = page.locator('.experience-preview li');
+        await expect(preview).toHaveCount(4);
+        for (const [index, job] of resume.experience.entries()) {
+          await expect(preview.nth(index).locator('strong')).toHaveText(job.employer);
+          await expect(preview.nth(index).locator('p')).toHaveText([job.title, `${job.location} · ${job.workArrangement}`]);
+          await expect(preview.nth(index).locator('span')).toHaveText(`${job.dates} · ${job.employmentType}`);
+        }
+        await expect(page.getByRole('link', { name: 'View experience' })).toHaveAttribute('href', '/experience');
+        await expect(page.getByRole('link', { name: resume.project.name })).toHaveAttribute('href', `/projects#${resume.project.slug}`);
+      } else if (path === '/experience') {
+        const cards = page.locator('.career-list article');
+        await expect(cards.locator('h2')).toHaveText([
+          'QA Engineering Chapter Lead', 'Senior Quality Assurance Engineer', 'Software Test Engineer', 'Software Test Engineer',
+        ]);
+        await expect(cards.locator('.eyebrow')).toHaveText([
+          'Sep 2026 – Present · Full-time', 'Jun 2026 – Sep 2026 · Full-time', 'Dec 2023 – Jun 2026 · Full-time', 'Oct 2021 – Oct 2023 · Part-time',
+        ]);
+        for (const [index, job] of resume.experience.entries()) {
+          const card = cards.nth(index);
+          await expect(card.locator('.role')).toHaveText(job.employer);
+          await expect(card.getByText(`${job.location} · ${job.workArrangement}`, { exact: true })).toBeVisible();
+          await expect(card.locator('.career-description > p')).toHaveText(job.paragraphs);
+          const bullets = card.locator('.career-description li');
+          await expect(bullets).toHaveCount(job.bullets.length);
+          if (job.bullets.length) await expect(bullets).toHaveText(job.bullets);
+        }
+      } else if (path === '/about') {
+        await expect(page.getByText('Tehran, Tehran Province, Iran', { exact: true })).toBeVisible();
+        await expect(page.locator('.about-copy > p')).toHaveText(resume.about);
+        await expect(page.getByRole('region', { name: 'Core areas' }).locator('p')).toHaveText(resume.coreAreas.join(' · '));
+        const education = page.getByRole('region', { name: 'Education' });
+        await expect(education.locator('h3')).toHaveText(['Lorestan University']);
+        await expect(education.locator('p')).toHaveText(["Bachelor's degree, Computer Software Engineering", 'Oct 2017 – Feb 2022']);
+      } else if (path === '/expertise') {
+        const skills = page.locator('.expertise-groups li');
+        await expect(skills).toHaveCount(39);
+        const expected = resume.skillGroups.flatMap((group) => group.skills);
+        expect(new Set(expected).size).toBe(39);
+        await expect(skills).toHaveText(expected);
+      } else if (path === '/projects') {
+        await expect(page.getByRole('heading', { name: resume.project.name, exact: true })).toHaveCount(1);
+        const project = page.locator(`#${resume.project.slug}`);
+        await expect(project.locator('p')).toHaveText(['Jun 2026 – Present', 'Associated with Azkivam | ازکی‌وام', resume.project.summary]);
+        await expect(project.locator('#qa-agent-legacy')).toHaveCount(1);
+        await expect(page.getByRole('heading', { name: 'Test Harness', exact: true })).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Retired Harness', exact: true })).toHaveCount(0);
+      } else {
+        await expect(page.locator('main').getByText(resume.about.at(-1), { exact: true })).toBeVisible();
+        await expect(page.locator('main a[href^="mailto:"]')).toHaveAttribute('href', 'mailto:arefsaran@gmail.com');
+        await expect(page.locator('main').getByRole('link', { name: /LinkedIn/ })).toHaveAttribute('href', 'https://linkedin.com/in/arefsaran');
+      }
+    }
+
+    const socialCard = await page.request.get('/og-card-v2.png?v=20261128');
+    expect(socialCard.ok()).toBeTruthy();
+    expect(socialCard.headers()['content-type']).toContain('image/png');
+    const image = await socialCard.body();
+    expect([image.readUInt32BE(16), image.readUInt32BE(20)]).toEqual([1200, 630]);
+    expect(runtimeErrors).toEqual([]);
+  });
+}
+
+test('writing aliases preserve article URLs', async ({ page }) => {
   const response = await page.request.get('/writing/published-engineering-note', { maxRedirects: 0 });
   expect(response.status()).toBe(301);
   expect(response.headers().location).toBe('/articles/published-engineering-note');
@@ -41,11 +128,11 @@ test('RSS and sitemap expose canonical writing routes', async ({ request }) => {
   expect(await sitemap.text()).toContain('/articles/published-engineering-note');
 });
 
-test('latest verified resume is the public PDF', async ({ request }) => {
+test('the historical PDF remains available at its direct URL', async ({ request }) => {
   const response = await request.get('/resume/Aref_Saran_QA_Engineer.pdf');
   expect(response.ok()).toBeTruthy();
   expect(response.headers()['content-type']).toContain('application/pdf');
-  expect((await response.body()).byteLength).toBe(65356);
+  expect((await response.body()).subarray(0, 5).toString()).toBe('%PDF-');
 });
 
 test('public content has no automatically detectable WCAG A/AA violations', async ({ page }) => {
@@ -57,9 +144,11 @@ test('public content has no automatically detectable WCAG A/AA violations', asyn
 test('public pages do not horizontally overflow common widths', async ({ page }) => {
   for (const width of [320, 375, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto('/');
-    const widths = await page.evaluate(() => ({ client: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth }));
-    expect(widths.scroll).toBeLessThanOrEqual(widths.client + 1);
+    for (const [path] of digitalResumePages) {
+      await page.goto(path);
+      const widths = await page.evaluate(() => ({ client: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth }));
+      expect(widths.scroll, `${path} at ${width}px`).toBeLessThanOrEqual(widths.client + 1);
+    }
   }
 });
 

@@ -5,8 +5,13 @@ import { Project } from '../models/Project.js';
 import { Video } from '../models/Video.js';
 import { renderMarkdown, estimateReadingTime } from '../utils/markdown.js';
 import { homepageContent } from '../services/content.js';
+import { resume } from '../config/resume.js';
+import { makeSlug } from '../utils/slug.js';
 
 const router = express.Router();
+const isResumeProject = ({ name, slug }) =>
+  slug === resume.project.slug || makeSlug(name ?? '') === resume.project.slug;
+
 const escapeXml = (value = '') => String(value).replace(/[<>&'\"]/g, (character) => ({
   '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;',
 }[character]));
@@ -21,19 +26,19 @@ router.get('/', async (req, res, next) => {
 const profilePages = {
   experience: {
     title: 'Experience',
-    description: 'Aref Saran’s QA Engineering experience across FinTech, credit, payments and e-commerce.',
+    description: 'Aref Saran’s experience in quality engineering leadership, test architecture, test automation, and software testing.',
   },
   expertise: {
     title: 'Expertise',
-    description: 'QA and Test Automation expertise across financial workflows, APIs, integrations, data, CI/CD and performance.',
+    description: 'Aref Saran’s skills in quality engineering, test architecture, automation, API and integration testing, CI/CD, and performance testing.',
   },
   about: {
     title: 'About',
-    description: 'About Aref Saran, a Senior QA and Test Automation Engineer specializing in FinTech, credit and payments.',
+    description: resume.about[0],
   },
   contact: {
     title: 'Contact',
-    description: 'Contact Aref Saran about Senior QA and Test Automation opportunities in Germany and Europe.',
+    description: 'Contact Aref Saran about hands-on quality engineering and technical leadership opportunities.',
   },
 };
 
@@ -69,6 +74,9 @@ router.get('/articles/:slug', async (req, res, next) => {
       if (moved) return res.redirect(301, `/articles/${moved.slug}`);
       return next();
     }
+    article.relatedProjects = article.relatedProjects?.map((item) => isResumeProject(item)
+      ? { ...item, name: resume.project.name, summary: resume.project.summary }
+      : item);
     const related = await Article.find({ _id: { $ne: article._id }, status: 'published', $or: [{ series: article.series }, { tags: { $in: article.tags || [] } }] }).sort({ publishedAt: -1 }).limit(3).lean();
     res.render('articles/show', {
       title: article.seoTitle || article.title,
@@ -92,8 +100,19 @@ router.get('/case-studies', async (_req, res, next) => {
 
 router.get('/projects', async (_req, res, next) => {
   try {
-    const items = await Project.find({ status: { $ne: 'archived' } }).sort({ featured: -1, order: 1, updatedAt: -1 }).lean();
-    res.render('projects/index', { title: 'Engineering Projects', description: 'Public and planned Test Engineering projects by Aref Saran.', items });
+    const projects = await Project.find({ status: { $ne: 'archived' } }).sort({ featured: -1, order: 1, updatedAt: -1 }).lean();
+    const matches = projects.filter(isResumeProject);
+    const featuredProject = {
+      ...matches[0],
+      ...resume.project,
+      aliases: matches.map(({ slug }) => slug).filter((slug) => slug !== resume.project.slug),
+    };
+    const items = [featuredProject, ...projects.filter((project) => !isResumeProject(project))];
+    res.render('projects/index', {
+      title: 'Engineering Projects',
+      description: 'Aref Saran’s projects in quality engineering and test automation, including the AI-assisted QA engineering agent.',
+      items,
+    });
   } catch (error) { next(error); }
 });
 
