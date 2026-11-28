@@ -11,6 +11,7 @@ import publicRouter from './routes/public.js';
 import adminRouter from './routes/admin.js';
 import { notFound, errorHandler } from './middleware/errors.js';
 import { getSiteSettings } from './services/settings.js';
+import { resume } from './config/resume.js';
 import { safeJsonForHtml } from './utils/json.js';
 
 const directory = path.dirname(fileURLToPath(import.meta.url));
@@ -25,6 +26,7 @@ export function createApp(config) {
   app.locals.baseUrl = config.baseUrl.replace(/\/$/, '');
   app.locals.learningGermanUrl = 'https://learninggerman.ir';
   app.locals.jsonLd = safeJsonForHtml;
+  app.locals.resume = resume;
 
   app.use(helmet({
     contentSecurityPolicy: {

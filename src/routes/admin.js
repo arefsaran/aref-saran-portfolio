@@ -12,7 +12,7 @@ import { Project } from '../models/Project.js';
 import { Video } from '../models/Video.js';
 import { Media } from '../models/Media.js';
 import { SiteSettings } from '../models/SiteSettings.js';
-import { defaultSiteSettings } from '../services/settings.js';
+import { defaultSiteSettings, resolveSiteSettings } from '../services/settings.js';
 import { requireAdmin, redirectIfAuthenticated } from '../middleware/auth.js';
 import { makeSlug } from '../utils/slug.js';
 import { buildLinkedInDraft } from '../utils/linkedin.js';
@@ -316,11 +316,8 @@ router.post('/articles/:id/archive', async (req, res, next) => {
 });
 
 
-router.get('/settings', async (_req, res, next) => {
-  try {
-    const stored = await SiteSettings.findOne({ key: 'default' }).lean();
-    res.render('admin/settings', { title: 'Site settings', site: { ...defaultSiteSettings, ...(stored || {}) }, saved: false });
-  } catch (error) { next(error); }
+router.get('/settings', (_req, res) => {
+  res.render('admin/settings', { title: 'Site settings', site: res.locals.settings, saved: false });
 });
 
 router.post('/settings', async (req, res, next) => {
@@ -339,7 +336,7 @@ router.post('/settings', async (req, res, next) => {
       defaultOgImage: safeHttpUrl(req.body.defaultOgImage, { allowRelative: true }) || defaultSiteSettings.defaultOgImage,
     };
     const site = await SiteSettings.findOneAndUpdate({ key: 'default' }, { key: 'default', ...payload }, { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true }).lean();
-    res.render('admin/settings', { title: 'Site settings', site: { ...defaultSiteSettings, ...site }, saved: true });
+    res.render('admin/settings', { title: 'Site settings', site: resolveSiteSettings(site), saved: true });
   } catch (error) { next(error); }
 });
 
