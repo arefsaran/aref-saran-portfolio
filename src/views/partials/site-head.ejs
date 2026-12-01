@@ -1,24 +1,29 @@
 <%
-  const pageTitle = `${title} — ${settings.authorName}`;
+  const homePage = typeof isHome !== 'undefined' && isHome;
+  const pageTitle = homePage ? settings.siteTitle : title + ' — ' + settings.authorName;
   const pageDescription = description || settings.defaultSeoDescription;
   const socialImage = ogImage || settings.defaultOgImage;
   const socialImageUrl = socialImage.startsWith('http') ? socialImage : baseUrl + socialImage;
+  const navigation = [
+    ['/', 'Home'], ['/experience', 'Experience'], ['/expertise', 'Expertise'],
+    ['/projects', 'Projects'], ['/articles', 'Articles'], ['/about', 'About'], ['/contact', 'Contact']
+  ];
 %>
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#f6f5f1">
+  <meta name="theme-color" content="#19191b">
   <meta name="description" content="<%= pageDescription %>">
   <meta name="author" content="<%= settings.authorName %>">
-  <meta name="robots" content="<%= preview ? 'noindex,nofollow' : 'index,follow' %>">
+  <meta name="robots" content="<%= preview ? 'noindex,nofollow' : homePage ? 'index, follow' : 'index,follow' %>">
   <% if (canonical) { %><link rel="canonical" href="<%= canonical %>"><% } %>
   <link rel="alternate" type="application/rss+xml" title="Aref Saran — QA Engineering Writing" href="/rss.xml">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/styles.css?v=20261128">
-  <script defer src="/script.js"></script>
-  <meta property="og:type" content="<%= article ? 'article' : 'website' %>">
+  <link rel="stylesheet" href="/styles.css?v=20261201">
+  <script defer src="/script.js?v=20261201"></script>
+  <meta property="og:type" content="<%= homePage ? 'profile' : article ? 'article' : 'website' %>">
   <meta property="og:title" content="<%= pageTitle %>">
   <meta property="og:description" content="<%= pageDescription %>">
   <meta property="og:url" content="<%= canonical || baseUrl + currentPath %>">
@@ -28,15 +33,28 @@
   <meta name="twitter:description" content="<%= pageDescription %>">
   <meta name="twitter:image" content="<%= socialImageUrl %>">
   <title><%= pageTitle %></title>
-  <% if (article && !preview) { %><script type="application/ld+json"><%- jsonLd({"@context":"https://schema.org","@type":"BlogPosting",headline:article.title,description:article.excerpt,datePublished:article.publishedAt || undefined,dateModified:article.updatedAt || undefined,author:{"@type":"Person",name:settings.authorName,url:baseUrl},mainEntityOfPage:canonical || baseUrl + currentPath}) %></script><% } %>
+  <% if (homePage) { %>
+    <%- include('./profile-schema') %>
+  <% } else if (article && !preview) { %>
+    <script type="application/ld+json"><%- jsonLd({"@context":"https://schema.org","@type":"BlogPosting",headline:article.title,description:article.excerpt,datePublished:article.publishedAt || undefined,dateModified:article.updatedAt || undefined,author:{"@type":"Person",name:settings.authorName,url:baseUrl},mainEntityOfPage:canonical || baseUrl + currentPath}) %></script>
+  <% } %>
 </head>
-<body class="content-body">
-<a class="skip-link" href="#main">Skip to content</a>
-<header class="site-header"><div class="nav-shell">
-  <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">AS</span><span class="brand-copy"><strong><%= settings.authorName %></strong><small><%= resume.brandRole %></small></span></a>
-  <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav"><span>Menu</span></button>
-  <nav id="primary-nav" class="primary-nav" aria-label="Primary navigation">
-    <a href="/experience">Experience</a><a href="/expertise">Expertise</a><a href="/projects">Projects</a><a href="/articles">Writing</a><a href="/about">About</a><a href="/contact">Contact</a>
-  </nav>
-</div></header>
-<main id="main" class="content-main">
+<body class="<%= homePage ? 'home-body' : 'content-body' %>">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="nav-shell">
+      <a class="brand" href="/" aria-label="<%= settings.authorName %>, home">
+        <span class="brand-mark" aria-hidden="true">AS</span>
+        <strong><%= settings.authorName %></strong>
+      </a>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav">
+        <span class="menu-icon" aria-hidden="true"></span><span>Menu</span>
+      </button>
+      <nav id="primary-nav" class="primary-nav" aria-label="Primary navigation">
+        <% navigation.forEach(([url, label]) => { %>
+          <a href="<%= url %>"<% if (currentPath === url) { %> aria-current="page"<% } %><% if (url === '/contact') { %> class="nav-contact"<% } %>><%= label %></a>
+        <% }) %>
+      </nav>
+    </div>
+  </header>
+  <main id="main" class="<%= homePage ? 'home-main' : 'content-main' %>" tabindex="-1">

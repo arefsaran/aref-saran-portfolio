@@ -1,4 +1,4 @@
-import { marked } from 'marked';
+import { marked, Renderer } from 'marked';
 import sanitizeHtml from 'sanitize-html';
 import hljs from 'highlight.js';
 
@@ -19,6 +19,9 @@ marked.use({
   gfm: true,
   breaks: false,
   renderer: {
+    table(token) {
+      return `<div class="table-scroll" role="region" aria-label="Article table" tabindex="0">${Renderer.prototype.table.call(this, token)}</div>`;
+    },
     code(token) {
       const text = typeof token === 'string' ? token : token.text;
       const lang = typeof token === 'string' ? '' : token.lang || '';
@@ -27,7 +30,7 @@ marked.use({
         ? hljs.highlight(text, { language, ignoreIllegals: true }).value
         : hljs.highlightAuto(text, ['python', 'javascript', 'typescript', 'json', 'yaml', 'bash', 'sql', 'plaintext']).value;
       const className = language ? `hljs language-${language}` : 'hljs';
-      return `<pre><code class="${className}">${highlighted}</code></pre>`;
+      return `<pre tabindex="0"><code class="${className}">${highlighted}</code></pre>`;
     },
   },
 });
@@ -43,11 +46,19 @@ export function renderMarkdown(markdown = '') {
     allowedAttributes: {
       a: ['href', 'title', 'target', 'rel'],
       img: ['src', 'alt', 'title', 'width', 'height', 'loading'],
+      div: [
+        'class',
+        { name: 'role', values: ['region'] },
+        { name: 'aria-label', values: ['Article table'] },
+        { name: 'tabindex', values: ['0'] },
+      ],
+      pre: [{ name: 'tabindex', values: ['0'] }],
       code: ['class'],
       span: ['class'],
       th: ['scope'],
     },
     allowedClasses: {
+      div: ['table-scroll'],
       code: ['hljs', 'language-*'],
       span: ['hljs-*'],
     },

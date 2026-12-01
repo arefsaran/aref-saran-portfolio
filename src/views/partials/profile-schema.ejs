@@ -1,0 +1,20 @@
+<% const currentRole = resume.experience[0]; %>
+<script type="application/ld+json"><%- jsonLd({
+  "@context": "https://schema.org",
+  "@graph": [
+    { "@type": "WebSite", name: settings.siteTitle, url: baseUrl },
+    { "@type": "ProfilePage", name: resume.headline, url: baseUrl, mainEntity: { "@id": baseUrl + "/#person" } },
+    {
+      "@type": "Person",
+      "@id": baseUrl + "/#person",
+      name: settings.authorName,
+      url: baseUrl,
+      image: baseUrl + "/assets/aref-saran-profile.webp",
+      jobTitle: currentRole.title,
+      description: resume.about[0],
+      worksFor: { "@type": "Organization", name: currentRole.employer },
+      sameAs: [settings.linkedinUrl, settings.githubUrl].filter(Boolean),
+      knowsAbout: resume.coreAreas
+    }
+  ]
+}) %></script>

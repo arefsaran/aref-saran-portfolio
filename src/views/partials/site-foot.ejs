@@ -1,4 +1,18 @@
-</main>
-<footer class="content-footer"><a href="/"><%= settings.authorName %></a><p><%= resume.brandRole %></p><a href="<%= settings.linkedinUrl %>" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a></footer>
+  </main>
+  <footer class="content-footer">
+    <div class="footer-shell">
+      <a class="brand" href="/" aria-label="<%= settings.authorName %>, home">
+        <span class="brand-mark" aria-hidden="true">AS</span>
+        <strong><%= settings.authorName %></strong>
+      </a>
+      <nav aria-label="More portfolio pages">
+        <a href="/case-studies">Case studies</a>
+        <a href="/videos">Videos</a>
+        <a href="/rss.xml">RSS</a>
+        <a href="<%= settings.linkedinUrl %>" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+      </nav>
+      <p class="design-credit">Adapted from <a href="https://www.figma.com/community/file/1058842196634115002/digital-agency-website-freebie">Digital Agency Website – Freebie</a> by <a href="https://www.figma.com/@ozanardhi">Fauzan Ardhiansyah</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).</p>
+    </div>
+  </footer>
 </body>
 </html>

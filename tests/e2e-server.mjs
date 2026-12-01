@@ -4,6 +4,7 @@ import bcrypt from 'bcryptjs';
 import { createApp } from '../src/app.js';
 import { Admin } from '../src/models/Admin.js';
 import { Article } from '../src/models/Article.js';
+import { CaseStudy } from '../src/models/CaseStudy.js';
 import { Project } from '../src/models/Project.js';
 import { SiteSettings } from '../src/models/SiteSettings.js';
 
@@ -21,6 +22,41 @@ const port = Number(process.env.TEST_PORT || 4173);
 await mongoose.connect(mongoUri);
 await Admin.create({ email: 'admin@example.com', passwordHash: await bcrypt.hash('testing-password-123', 10) });
 await Article.create({ title: 'Published Engineering Note', slug: 'published-engineering-note', excerpt: 'A safe public article used by browser tests.', body: '# Public article\n\nBusiness state matters.', status: 'published', publishedAt: new Date(), tags: ['API Testing'], series: 'Test Engineering Notes' });
+
+const caseStudy = await CaseStudy.create({
+  title: 'Release evidence for a payments workflow',
+  slug: 'fixture-payments-workflow',
+  summary: 'A synthetic case study used to review the public layout.',
+  problem: 'Retries can obscure the final business state.',
+  approach: 'Correlate the provider receipt and internal records.',
+  result: 'Each relevant business event has an independent check.',
+  status: 'published',
+});
+await Article.create({
+  title: 'Designing reliable release evidence for asynchronous payment callbacks, retries, and reconciliation',
+  slug: 'long-engineering-note',
+  excerpt: 'A synthetic writing sample for reviewing long titles, links, code, and tables.',
+  body: [
+    '## Correlation and business state',
+    '',
+    'Read the [case study](/case-studies#fixture-payments-workflow) for context.',
+    '',
+    '```javascript',
+    'const expectedBusinessState = correlatePaymentEventsAcrossProvidersAndInternalTransactionRecords(paymentEvents, providerReceipts, transactionHistory);',
+    '```',
+    '',
+    '| Event | Expected state | Independent evidence | Outcome |',
+    '| --- | --- | --- | --- |',
+    '| Provider callback | Accepted | Provider receipt and correlated transaction | Continue processing |',
+    '| Retry | Stable | Same correlation reference | Preserve the outcome |',
+    '',
+    'The final state remains visible after the table.',
+  ].join('\n'),
+  status: 'published',
+  publishedAt: new Date('2026-01-01T00:00:00Z'),
+  series: 'Test Engineering Notes',
+  relatedCaseStudies: [caseStudy._id],
+});
 
 await SiteSettings.create({
   siteTitle: 'Aref Saran — Senior QA / Test Automation Engineer',
