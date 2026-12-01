@@ -142,9 +142,11 @@ test('public content has no automatically detectable WCAG A/AA violations', asyn
 });
 
 test('public pages do not horizontally overflow common widths', async ({ page }) => {
-  for (const width of [320, 375, 768, 1024, 1440]) {
+  for (const width of [320, 390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const [path] of digitalResumePages) {
+    const pages = [...digitalResumePages.map(([path]) => path), '/articles',
+      '/articles/long-engineering-note', '/case-studies', '/videos', '/missing-page', '/articles/%C0'];
+    for (const path of pages) {
       await page.goto(path);
       const widths = await page.evaluate(() => ({ client: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth }));
       expect(widths.scroll, `${path} at ${width}px`).toBeLessThanOrEqual(widths.client + 1);
@@ -157,9 +159,39 @@ test('mobile presentation loads its visual system and exposes navigation', async
   await page.goto('/');
   await expect(page.locator('.hero-portrait img')).toBeVisible();
   const background = await page.locator('body').evaluate((element) => element.ownerDocument.defaultView.getComputedStyle(element).backgroundColor);
-  expect(background).toBe('rgb(246, 245, 241)');
+  expect(background).toBe('rgb(25, 25, 27)');
   const menu = page.getByRole('button', { name: 'Menu' });
-  await menu.click();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
+  await menu.focus();
+  await page.keyboard.press('Enter');
   await expect(menu).toHaveAttribute('aria-expanded', 'true');
-  await expect(page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Experience' })).toBeVisible();
+  const navigation = page.getByRole('navigation', { name: 'Primary navigation' });
+  await expect(navigation.getByRole('link', { name: 'Experience' })).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(navigation.getByRole('link', { name: 'Home', exact: true })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeFocused();
+  await expect(menu).toHaveAttribute('aria-expanded', 'false');
+  await expect(navigation).toBeHidden();
+});
+
+test('long articles preserve readable content, table semantics and navigation on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/articles/long-engineering-note');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/asynchronous payment callbacks, retries, and reconciliation/);
+  const code = page.locator('.article-body pre');
+  await expect(code).toContainText('correlatePaymentEventsAcrossProvidersAndInternalTransactionRecords');
+  await code.focus();
+  await expect(code).toBeFocused();
+  expect(await code.evaluate((block) => block.scrollWidth > block.clientWidth)).toBe(true);
+  const tableRegion = page.getByRole('region', { name: 'Article table' });
+  await tableRegion.focus();
+  await expect(tableRegion).toBeFocused();
+  await expect(tableRegion.getByRole('columnheader', { name: 'Independent evidence' })).toBeVisible();
+  await expect(page.getByText('The final state remains visible after the table.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Published Engineering Note' })).toHaveAttribute('href', '/articles/published-engineering-note');
+  await expect(page.getByRole('link', { name: 'case study', exact: true })).toHaveAttribute('href', '/case-studies#fixture-payments-workflow');
+  await expect(page.getByRole('link', { name: 'All articles' })).toHaveAttribute('href', '/articles');
 });
