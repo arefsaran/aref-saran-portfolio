@@ -22,6 +22,16 @@ test('previous résumé defaults resolve to the current values', () => {
   assert.deepEqual(resolved, defaultSiteSettings);
 });
 
+test('stored lead profile defaults resolve to current non-lead defaults', () => {
+  const resolved = resolveSiteSettings({
+    siteTitle: 'Aref Saran — Quality Engineering Lead | Test Architecture & Automation | Quality Strategy | Engineering Enablement',
+    defaultSeoDescription: 'I am a Quality Engineering Lead with 5+ years of experience in test automation, test architecture, and quality engineering for business-critical systems.',
+    opportunityText: 'I am interested in opportunities where I can combine hands-on engineering with technical leadership to improve software reliability, engineering effectiveness, and release confidence.',
+    defaultOgImage: '/og-card-v2.png?v=20261128',
+  });
+  assert.deepEqual(resolved, defaultSiteSettings);
+});
+
 test('saved custom résumé metadata, alternate CV, and unrelated settings are preserved', () => {
   const saved = {
     siteTitle: 'Custom title',

@@ -5,6 +5,7 @@ import { Project } from '../models/Project.js';
 import { Video } from '../models/Video.js';
 import { renderMarkdown, estimateReadingTime } from '../utils/markdown.js';
 import { homepageContent } from '../services/content.js';
+import { historicalResumePath } from '../services/settings.js';
 import { resume } from '../config/resume.js';
 import { makeSlug } from '../utils/slug.js';
 
@@ -26,7 +27,7 @@ router.get('/', async (req, res, next) => {
 const profilePages = {
   experience: {
     title: 'Experience',
-    description: 'Aref Saran’s experience in quality engineering leadership, test architecture, test automation, and software testing.',
+    description: 'Aref Saran’s experience in quality engineering, test architecture, test automation, and software testing.',
   },
   expertise: {
     title: 'Expertise',
@@ -38,7 +39,7 @@ const profilePages = {
   },
   contact: {
     title: 'Contact',
-    description: 'Contact Aref Saran about hands-on quality engineering and technical leadership opportunities.',
+    description: 'Contact Aref Saran about hands-on quality engineering and test automation opportunities.',
   },
 };
 
@@ -49,6 +50,8 @@ Object.entries(profilePages).forEach(([page, metadata]) => {
     canonical: `${res.app.locals.baseUrl}/${page}`,
   }));
 });
+
+router.get(historicalResumePath, (_req, res) => res.redirect(302, '/experience'));
 
 router.get('/writing', (_req, res) => res.redirect(301, '/articles'));
 router.get('/writing/:slug', (req, res) => res.redirect(301, `/articles/${encodeURIComponent(req.params.slug)}`));

@@ -1,4 +1,4 @@
-import { marked, Renderer } from 'marked';
+import { marked } from 'marked';
 import sanitizeHtml from 'sanitize-html';
 import hljs from 'highlight.js';
 
@@ -19,9 +19,6 @@ marked.use({
   gfm: true,
   breaks: false,
   renderer: {
-    table(token) {
-      return `<div class="table-scroll" role="region" aria-label="Article table" tabindex="0">${Renderer.prototype.table.call(this, token)}</div>`;
-    },
     code(token) {
       const text = typeof token === 'string' ? token : token.text;
       const lang = typeof token === 'string' ? '' : token.lang || '';
@@ -41,24 +38,17 @@ const allowedTags = [...new Set(sanitizeHtml.defaults.allowedTags.concat([
 
 export function renderMarkdown(markdown = '') {
   const raw = marked.parse(markdown);
-  return sanitizeHtml(raw, {
+  const sanitized = sanitizeHtml(raw, {
     allowedTags,
     allowedAttributes: {
       a: ['href', 'title', 'target', 'rel'],
       img: ['src', 'alt', 'title', 'width', 'height', 'loading'],
-      div: [
-        'class',
-        { name: 'role', values: ['region'] },
-        { name: 'aria-label', values: ['Article table'] },
-        { name: 'tabindex', values: ['0'] },
-      ],
       pre: [{ name: 'tabindex', values: ['0'] }],
       code: ['class'],
       span: ['class'],
       th: ['scope'],
     },
     allowedClasses: {
-      div: ['table-scroll'],
       code: ['hljs', 'language-*'],
       span: ['hljs-*'],
     },
@@ -69,6 +59,11 @@ export function renderMarkdown(markdown = '') {
       img: sanitizeHtml.simpleTransform('img', { loading: 'lazy' }, true),
     },
   });
+  // Sanitization canonicalizes the tag name and escapes literal examples. Wrap
+  // every actual table after sanitization, regardless of its source syntax.
+  return sanitized.replace(/<table>|<\/table>/g, (tag) => tag === '<table>'
+    ? '<div class="table-scroll" role="region" aria-label="Article table" tabindex="0"><table>'
+    : '</table></div>');
 }
 
 export function estimateReadingTime(markdown = '') {
