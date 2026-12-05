@@ -11,5 +11,5 @@ export const defaultSiteSettings = Object.freeze({
   cvUrl: '',
   learningGermanUrl: 'https://learninggerman.ir',
   opportunityText: resume.about.at(-1),
-  defaultOgImage: '/og-card-v2.png?v=20261128',
+  defaultOgImage: '/og-card-v2.png?v=20261205',
 });

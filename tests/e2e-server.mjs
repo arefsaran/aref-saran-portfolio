@@ -58,6 +58,19 @@ await Article.create({
   relatedCaseStudies: [caseStudy._id],
 });
 
+await Article.create({
+  title: 'Raw HTML Table Note',
+  slug: 'raw-html-table-note',
+  excerpt: 'A synthetic article covering existing HTML-based tables.',
+  body: [
+    '<div><table><thead><tr><th scope="col">Provider receipt</th><th scope="col">Business state</th><th scope="col">Transaction history</th><th scope="col">Outcome</th></tr></thead>',
+    '<tbody><tr><td>Verified receipt</td><td>Accepted</td><td>Correlated record</td><td>Continue</td></tr></tbody></table></div>',
+    '',
+    'The article continues after the table.',
+  ].join('\n'),
+  status: 'published',
+  publishedAt: new Date('2025-01-01T00:00:00Z'),
+});
 await SiteSettings.create({
   siteTitle: 'Aref Saran — Senior QA / Test Automation Engineer',
   defaultSeoDescription: 'Senior QA and Test Automation Engineer specializing in FinTech, credit and payments: API, integration, database, E2E, performance and CI/CD quality engineering.',

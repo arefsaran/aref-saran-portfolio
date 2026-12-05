@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 
 import { resume } from '../src/config/resume.js';
 
-const headline = 'Quality Engineering Lead | Test Architecture & Automation | Quality Strategy | Engineering Enablement';
+const headline = 'Quality Engineering | Test Architecture & Automation | Quality Strategy | Engineering Enablement';
 const digitalResumePages = [
   ['/', headline],
   ['/experience', 'Experience'],
@@ -24,6 +24,7 @@ for (const [layout, width] of [['desktop', 1440], ['mobile', 375]]) {
       expect(response.ok(), path).toBeTruthy();
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await expect(page.locator('main')).not.toContainText(/(?:QA Engineering Chapter|Quality Engineering) Lead\b/i);
       await expect(page.locator('main a[download]')).toHaveCount(0);
       await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', await page.title());
       await expect(page.locator('meta[name="twitter:title"]')).toHaveAttribute('content', await page.title());
@@ -31,20 +32,20 @@ for (const [layout, width] of [['desktop', 1440], ['mobile', 375]]) {
       expect(description).toBeTruthy();
       await expect(page.locator('meta[property="og:description"]')).toHaveAttribute('content', description);
       await expect(page.locator('meta[name="twitter:description"]')).toHaveAttribute('content', description);
-      const imageUrl = new URL('/og-card-v2.png?v=20261128', page.url()).href;
+      const imageUrl = new URL('/og-card-v2.png?v=20261205', page.url()).href;
       await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', imageUrl);
       await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute('content', imageUrl);
 
       if (path === '/') {
         await expect(page).toHaveTitle(`Aref Saran — ${headline}`);
-        await expect(page.getByRole('heading', { name: 'QA Engineering Chapter Lead', exact: true })).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Senior Quality Assurance Engineer', exact: true })).toBeVisible();
         const person = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent())['@graph']
           .find((entity) => entity['@type'] === 'Person');
-        expect(person.jobTitle).toBe('QA Engineering Chapter Lead');
+        expect(person.jobTitle).toBe('Senior Quality Assurance Engineer');
         expect(person.worksFor.name).toBe('Azkivam | ازکی‌وام');
         expect(person.knowsAbout).toEqual(resume.coreAreas);
         const preview = page.locator('.experience-preview li');
-        await expect(preview).toHaveCount(4);
+        await expect(preview).toHaveCount(3);
         for (const [index, job] of resume.experience.entries()) {
           await expect(preview.nth(index).locator('strong')).toHaveText(job.employer);
           await expect(preview.nth(index).locator('p')).toHaveText([job.title, `${job.location} · ${job.workArrangement}`]);
@@ -55,10 +56,10 @@ for (const [layout, width] of [['desktop', 1440], ['mobile', 375]]) {
       } else if (path === '/experience') {
         const cards = page.locator('.career-list article');
         await expect(cards.locator('h2')).toHaveText([
-          'QA Engineering Chapter Lead', 'Senior Quality Assurance Engineer', 'Software Test Engineer', 'Software Test Engineer',
+          'Senior Quality Assurance Engineer', 'Software Test Engineer', 'Software Test Engineer',
         ]);
         await expect(cards.locator('.eyebrow')).toHaveText([
-          'Sep 2026 – Present · Full-time', 'Jun 2026 – Sep 2026 · Full-time', 'Dec 2023 – Jun 2026 · Full-time', 'Oct 2021 – Oct 2023 · Part-time',
+          'Jun 2026 – Present · Full-time', 'Dec 2023 – Jun 2026 · Full-time', 'Oct 2021 – Oct 2023 · Part-time',
         ]);
         for (const [index, job] of resume.experience.entries()) {
           const card = cards.nth(index);
@@ -96,7 +97,7 @@ for (const [layout, width] of [['desktop', 1440], ['mobile', 375]]) {
       }
     }
 
-    const socialCard = await page.request.get('/og-card-v2.png?v=20261128');
+    const socialCard = await page.request.get('/og-card-v2.png?v=20261205');
     expect(socialCard.ok()).toBeTruthy();
     expect(socialCard.headers()['content-type']).toContain('image/png');
     const image = await socialCard.body();
@@ -128,11 +129,10 @@ test('RSS and sitemap expose canonical writing routes', async ({ request }) => {
   expect(await sitemap.text()).toContain('/articles/published-engineering-note');
 });
 
-test('the historical PDF remains available at its direct URL', async ({ request }) => {
-  const response = await request.get('/resume/Aref_Saran_QA_Engineer.pdf');
-  expect(response.ok()).toBeTruthy();
-  expect(response.headers()['content-type']).toContain('application/pdf');
-  expect((await response.body()).subarray(0, 5).toString()).toBe('%PDF-');
+test('the retired PDF URL redirects to the current web résumé', async ({ request }) => {
+  const response = await request.get('/resume/Aref_Saran_QA_Engineer.pdf', { maxRedirects: 0 });
+  expect(response.status()).toBe(302);
+  expect(response.headers().location).toBe('/experience');
 });
 
 test('public content has no automatically detectable WCAG A/AA violations', async ({ page }) => {
@@ -145,7 +145,7 @@ test('public pages do not horizontally overflow common widths', async ({ page })
   for (const width of [320, 390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     const pages = [...digitalResumePages.map(([path]) => path), '/articles',
-      '/articles/long-engineering-note', '/case-studies', '/videos', '/missing-page', '/articles/%C0'];
+      '/articles/long-engineering-note', '/articles/raw-html-table-note', '/case-studies', '/videos', '/missing-page', '/articles/%C0'];
     for (const path of pages) {
       await page.goto(path);
       const widths = await page.evaluate(() => ({ client: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth }));
@@ -194,4 +194,25 @@ test('long articles preserve readable content, table semantics and navigation on
   await expect(page.getByRole('link', { name: 'Published Engineering Note' })).toHaveAttribute('href', '/articles/published-engineering-note');
   await expect(page.getByRole('link', { name: 'case study', exact: true })).toHaveAttribute('href', '/case-studies#fixture-payments-workflow');
   await expect(page.getByRole('link', { name: 'All articles' })).toHaveAttribute('href', '/articles');
+});
+
+test('raw HTML article tables scroll independently on narrow screens', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.goto('/articles/raw-html-table-note');
+
+  const tableRegion = page.getByRole('region', { name: 'Article table' });
+  await expect(tableRegion).toHaveCount(1);
+  await expect(tableRegion.getByRole('columnheader', { name: 'Provider receipt' })).toBeVisible();
+  await tableRegion.focus();
+  await expect(tableRegion).toBeFocused();
+  expect(await tableRegion.evaluate((region) => region.scrollWidth > region.clientWidth)).toBe(true);
+  await tableRegion.evaluate((region) => { region.scrollLeft = 100; });
+  expect(await tableRegion.evaluate((region) => region.scrollLeft)).toBeGreaterThan(0);
+
+  const root = await page.evaluate(() => ({
+    scroll: document.documentElement.scrollWidth,
+    client: document.documentElement.clientWidth,
+  }));
+  expect(root.scroll).toBeLessThanOrEqual(root.client + 1);
+  await expect(page.getByText('The article continues after the table.')).toBeVisible();
 });

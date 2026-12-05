@@ -1,14 +1,14 @@
 export const resume = {
   name: "Aref Saran",
-  headline: "Quality Engineering Lead | Test Architecture & Automation | Quality Strategy | Engineering Enablement",
-  brandRole: "Quality Engineering Lead",
+  headline: "Quality Engineering | Test Architecture & Automation | Quality Strategy | Engineering Enablement",
+  brandRole: "Quality Engineering",
   location: "Tehran, Tehran Province, Iran",
   about: [
-    "I am a Quality Engineering Lead with 5+ years of experience in test automation, test architecture, and quality engineering for business-critical systems.",
+    "I work in quality engineering, with 5+ years of hands-on experience in test architecture and automation for business-critical systems.",
     "I work across API, integration, database, workflow, and end-to-end testing, with hands-on experience in Robot Framework, Python, SQL, CI/CD, performance testing, and service virtualization.",
     "My focus is on building reliable and maintainable quality engineering systems, improving testability, strengthening automation architecture, and enabling teams through clear engineering standards and technical guidance.",
     "At Digipay, I maintained approximately 2,300 automated API and integration tests and helped reduce regression execution time from approximately 39 hours to 2 hours through parallel execution and suite segmentation.",
-    "I am interested in opportunities where I can combine hands-on engineering with technical leadership to improve software reliability, engineering effectiveness, and release confidence."
+    "I am interested in hands-on quality engineering opportunities where I can improve software reliability, testability, and release confidence."
   ],
   coreAreas: [
     "Quality Engineering",
@@ -24,23 +24,9 @@ export const resume = {
   ],
   experience: [
     {
-      title: "QA Engineering Chapter Lead",
-      employer: "Azkivam | ازکی‌وام",
-      dates: "Sep 2026 – Present",
-      employmentType: "Full-time",
-      location: "Tehran, Tehran Province, Iran",
-      workArrangement: "On-site",
-      paragraphs: [
-        "Leading Quality Engineering practices across multiple product domains, with a focus on test architecture, automation strategy, engineering standards, and capability development.",
-        "My work combines hands-on quality engineering with technical leadership, including scalable automation, CI/CD quality practices, testability improvements, mentoring, and cross-team engineering enablement.",
-        "Focused on building reliable quality systems, strengthening engineering ownership, and reducing dependency on individual experts."
-      ],
-      bullets: []
-    },
-    {
       title: "Senior Quality Assurance Engineer",
       employer: "Azkivam | ازکی‌وام",
-      dates: "Jun 2026 – Sep 2026",
+      dates: "Jun 2026 – Present",
       employmentType: "Full-time",
       location: "Tehran, Tehran Province, Iran",
       workArrangement: "On-site",
@@ -55,7 +41,7 @@ export const resume = {
         "Improve automation determinism using controlled test data, mocks/service virtualization, bounded polling, and explicit validation of external-provider dependencies.",
         "Define frontend testability practices, including stable data-testid contracts and an API-first automation strategy with focused UI/E2E coverage for critical user journeys.",
         "Contribute to GitLab CI automation profiles, nightly regression execution, quality gates, failure evidence, and repeatable CI-driven test execution.",
-        "Provide technical leadership within QA Engineering through standards, mentoring, automation architecture, capability development, and cross-team quality practices."
+        "Contribute to shared automation standards and architecture, mentor engineers, and improve quality practices across teams."
       ]
     },
     {
